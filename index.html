@@ -29,7 +29,7 @@ button{font:inherit;font-weight:650;min-height:52px;width:100%;margin-top:14px;b
 const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('guia',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const op=async(m,f)=>{const d=await db();try{return await new Promise((ok,no)=>{const r=f(d.transaction('k',m).objectStore('k'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}finally{d.close()}};
 const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
-const limpa=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const limpa=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
 const chave=async(s,sal)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:IT,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(limpa(s)),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
 const carrega=async()=>{if(dados)return dados;const r=await fetch('guia.dat');if(!r.ok)throw Error('rede');const u=new Uint8Array(await r.arrayBuffer());return dados={sal:u.slice(0,16),iv:u.slice(16,28),c:u.slice(28)}};
 const abre=async k=>{const d=await carrega();return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.iv},k,d.c))};
@@ -38,7 +38,7 @@ const pede=()=>{$('espera').hidden=true;$('f').hidden=false};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('v').onchange=e=>$('s').type=e.target.checked?'text':'password';
 $('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('b').textContent='Abrindo';$('msg').textContent='';
- try{const d=await carrega(),k=await chave($('s').value,d.sal);let h;try{h=await abre(k)}catch(x){$('msg').textContent='Senha errada. Confiram as palavras e tentem de novo.';return}
+ try{const d=await carrega(),k=await chave($('s').value,d.sal);let h;try{h=await abre(k)}catch(x){$('msg').textContent='Senha errada. Confiram e tentem de novo.';return}
   try{await op('readwrite',o=>o.put({k,s:hex(d.sal)},'chave'))}catch(x){}mostra(h)}
  catch(x){$('msg').textContent='O guia ainda não foi baixado. Tentem de novo com internet.'}
  finally{if($('b')){$('b').disabled=false;$('b').textContent='Abrir'}}};
