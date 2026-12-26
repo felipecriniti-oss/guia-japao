@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Guia do Japão</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Guia do Japão">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
+<style>
+:root{--fundo:#eef1f0;--tinta:#16211d;--suave:#52605a;--erro:#a3261c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--fundo:#101614;--tinta:#e9efec;--suave:#a3b1ab;--erro:#ff9d92;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--fundo);color:var(--tinta);font:400 17px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:100%;max-width:380px}[hidden]{display:none!important}
+.placa{background:#fff;color:#16211d;border-radius:6px;overflow:hidden;box-shadow:0 8px 24px #0002;margin-bottom:28px;text-align:center}
+.placa b{display:block;font-size:52px;line-height:1.1;font-weight:800;padding-top:18px}.placa span{display:block;font-weight:600;color:#45534d;padding-bottom:14px}
+.placa i{display:block;height:14px;background:#8fc31f;position:relative}.placa i::after{content:"";position:absolute;left:50%;width:14px;height:14px;margin-left:-7px;background:#fff;box-shadow:0 0 0 3px #16211d inset}
+.placa u{display:block;height:18px}
+label{font-weight:650;display:block;margin-bottom:6px}
+input[type=password],input[type=text]{width:100%;min-height:54px;font:inherit;font-size:18px;border:1.5px solid var(--suave);border-radius:12px;padding:0 14px;background:transparent;color:inherit}
+button{font:inherit;font-weight:650;min-height:52px;width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--tinta);color:var(--fundo);cursor:pointer}button:disabled{opacity:.6}
+.ver{display:flex;gap:10px;align-items:center;font-weight:400;margin:12px 0 0;min-height:32px}.ver input{width:22px;height:22px;margin:0}
+#msg{color:var(--erro);font-weight:600;min-height:1.5em;margin:12px 0 0}.peq{color:var(--suave);font-size:15px;margin:10px 0 0}
+:focus-visible{outline:3px solid #2f7fb8;outline-offset:2px}
+</style></head><body><main>
+<div class="placa"><b lang="ja">日本</b><span>Guia do Japão</span><i></i><u></u></div>
+<p id="espera">Abrindo o guia.</p>
+<form id="f" hidden><label for="s">Senha</label><input id="s" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label class="ver"><input type="checkbox" id="v">Mostrar a senha</label><button id="b">Abrir</button><p id="msg" role="alert"></p><p class="peq">Este celular lembra a senha depois da primeira vez.</p></form>
+<noscript><p>Este guia precisa de JavaScript ligado no navegador.</p></noscript>
+</main><script>
+(()=>{const $=i=>document.getElementById(i),IT=600000;let dados;
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('guia',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const op=async(m,f)=>{const d=await db();try{return await new Promise((ok,no)=>{const r=f(d.transaction('k',m).objectStore('k'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}finally{d.close()}};
+const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
+const limpa=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const chave=async(s,sal)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:IT,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(limpa(s)),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+const carrega=async()=>{if(dados)return dados;const r=await fetch('guia.dat');if(!r.ok)throw Error('rede');const u=new Uint8Array(await r.arrayBuffer());return dados={sal:u.slice(0,16),iv:u.slice(16,28),c:u.slice(28)}};
+const abre=async k=>{const d=await carrega();return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.iv},k,d.c))};
+const mostra=h=>{document.open();document.write(h);document.close()};
+const pede=()=>{$('espera').hidden=true;$('f').hidden=false};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('v').onchange=e=>$('s').type=e.target.checked?'text':'password';
+$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('b').textContent='Abrindo';$('msg').textContent='';
+ try{const d=await carrega(),k=await chave($('s').value,d.sal);let h;try{h=await abre(k)}catch(x){$('msg').textContent='Senha errada. Confiram as palavras e tentem de novo.';return}
+  try{await op('readwrite',o=>o.put({k,s:hex(d.sal)},'chave'))}catch(x){}mostra(h)}
+ catch(x){$('msg').textContent='O guia ainda não foi baixado. Tentem de novo com internet.'}
+ finally{if($('b')){$('b').disabled=false;$('b').textContent='Abrir'}}};
+(async()=>{try{const g=await op('readonly',o=>o.get('chave'));if(g){const d=await carrega();if(g.s===hex(d.sal)){mostra(await abre(g.k));return}}}catch(e){}pede()})();
+})();
+</script></body></html>
