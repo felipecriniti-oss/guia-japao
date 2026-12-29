@@ -1,4 +1,4 @@
-const V='guia-e265fa33f58d',A=['./','index.html','guia.dat','manifest.webmanifest','icone-180.png','icone-512.png'];
+const V='guia-f01704b3dbfa',A=['./','index.html','guia.dat','manifest.webmanifest','icone-180.png','icone-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(A.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(!r.ok)throw Error(u);return c.put(u,r)})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('guia-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
